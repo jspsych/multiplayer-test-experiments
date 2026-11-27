@@ -27,9 +27,11 @@ The number-correct panel starts each round at the count of saved `correct: true`
 rows have `correct: null`). A correct round adds one during feedback. The panel is recomputed from
 the saved count on every refresh, so a round is never counted twice.
 
-The role-specific shape highlights are unchanged. Green on the director's screen marks the
-matcher's pick, not necessarily the right shape; the walkthrough's "Time, score and progress" step
-says so (the role recap that used to explain it is now a one-sentence reminder).
+Feedback lasts 4s (`CONFIG.ROUND_FEEDBACK_MS`). On the director's screen the target keeps its
+yellow outline during feedback, and a wrong pick is outlined in blue. After a wrong pick the two
+cells are labelled "Your target" and "Partner's choice" on their top borders (the page sets
+`hk-result-wrong` on the game root). The matcher sees the true target in green and a wrong click
+in blue. The walkthrough's "Time, score and progress" step describes the yellow and blue outlines (the role recap is a one-sentence reminder).
 
 ## Chat
 
