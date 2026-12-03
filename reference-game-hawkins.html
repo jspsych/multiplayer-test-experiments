@@ -1171,6 +1171,11 @@
           max_consecutive_misses: CONFIG.PRESENCE_MAX_MISSES,
           count_across_trials: true,
           title_alert: CONFIG.PRESENCE_TITLE_ALERT,
+          // Says what happens if it goes unanswered, at the moment it matters, framed around the
+          // partner (no mention of payment). Any input dismisses it, not only the button.
+          body: "Move your mouse or click the button to continue. " + (CONFIG.PRESENCE_MAX_MISSES === 1
+            ? "If this message closes without a response, the study will end for you and your partner."
+            : `If ${CONFIG.PRESENCE_MAX_MISSES} of these messages in a row close without a response, the study will end for you and your partner.`),
           paused: () => inFeedbackPhase(),
           on_expire: () => removeForInactivity(),
         },
