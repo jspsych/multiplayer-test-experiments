@@ -348,7 +348,27 @@
     return { ok: false };
   }
 
+  // "phone", "tablet" or null (a computer). Checked once at page load, before anything else runs.
+  //   • A mobile user agent: iPhone/iPod, Android with "Mobile" (phone), Android without it, iPad,
+  //     or other mobile tokens.
+  //   • iPadOS Safari reports itself as a Mac by default; a "Mac" with a touch screen is an iPad
+  //     (Macs report maxTouchPoints 0).
+  //   • A device whose only pointer is coarse (no mouse or trackpad anywhere) is treated as a
+  //     tablet, for phones and tablets that request the desktop site. Touch support alone is not
+  //     enough: a touchscreen laptop also has a trackpad, so `any-pointer: fine` is true there.
+  function blockedDevice({ userAgent = "", maxTouchPoints = 0, coarsePointer = false, finePointer = true } = {}) {
+    const ua = String(userAgent);
+    if (/iPhone|iPod/i.test(ua)) return "phone";
+    if (/Android/i.test(ua)) return /Mobile/i.test(ua) ? "phone" : "tablet";
+    if (/iPad/i.test(ua)) return "tablet";
+    if (/Mobi|IEMobile|Opera Mini|BlackBerry|webOS|Windows Phone/i.test(ua)) return "phone";
+    if (/Macintosh/i.test(ua) && maxTouchPoints > 1) return "tablet";
+    if (coarsePointer && !finePointer) return "tablet";
+    return null;
+  }
+
   global.Hawkins = {
+    blockedDevice,
     sequentialSchedule,
     phaseSchedules,
     waitForPair,
