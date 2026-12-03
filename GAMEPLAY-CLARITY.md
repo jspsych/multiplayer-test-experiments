@@ -31,7 +31,9 @@ Feedback lasts 4s (`CONFIG.ROUND_FEEDBACK_MS`). On the director's screen the tar
 yellow outline during feedback, and a wrong pick is outlined in blue. After a wrong pick the two
 cells are labelled "Your target" and "Partner's choice" on their top borders (the page sets
 `hk-result-wrong` on the game root). The matcher sees the true target in green and a wrong click
-in blue. The walkthrough's "Time, score and progress" step describes the yellow and blue outlines (the role recap is a one-sentence reminder).
+in blue, labelled "Correct shape" and "Your choice" after a wrong pick. The walkthrough's "Time,
+score and progress" step describes the yellow and blue outlines (the role recap is a one-sentence
+reminder).
 
 ## Chat
 
