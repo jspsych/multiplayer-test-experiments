@@ -30,7 +30,9 @@ live, version, and be piloted independently.
   input dismisses, and sets the tab title while it is open. Unanswered for 30s, it counts as
   missed. The first unanswered warning removes the participant (`PRESENCE_MAX_MISSES: 1`, exit
   `removed_inactive`, with its own completion code, whose payment is pending review); the partner
-  takes the partner-left exit. It pauses during feedback. Its `presence_*` fields, including
+  takes the partner-left exit. It pauses during feedback, and on the Matcher's side until the
+  Director's first message of the round (`PRESENCE_MATCHER_WAITS_FOR_DIRECTOR`), so waiting for a
+  description is not inactivity; the idle clock starts when that message arrives. Its `presence_*` fields, including
   whether the tab was hidden, are saved on each round.
 - [`scripts/vendor.mjs`](scripts/vendor.mjs) — fills the gitignored `vendor/` with every script the
   Hawkins page loads, at pinned versions (per package, so one package can come from another
