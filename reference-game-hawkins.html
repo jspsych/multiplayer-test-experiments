@@ -381,6 +381,10 @@
       PRESENCE_PROMPT_MS: 30000,
       PRESENCE_RESPONSE_MS: 30000,
       PRESENCE_MAX_MISSES: 1,
+      // When true, the Matcher's check is paused each round until the Director's first message
+      // arrives, so waiting for the description is not inactivity. The idle clock starts when that
+      // message arrives. The Director's check runs from the start of the round either way.
+      PRESENCE_MATCHER_WAITS_FOR_DIRECTOR: true,
       // The tab title while a warning is open, for a participant who is in another tab.
       PRESENCE_TITLE_ALERT: "⚠ Are you still with us?",
       // How long a partner can be disconnected before they count as gone (core default: 10s).
@@ -462,6 +466,7 @@
       config_ready_timeout_ms: CONFIG.READY_TIMEOUT_MS,
       config_n_stimuli: SHAPES.length,
       config_round_timeout_ms: CONFIG.ROUND_TIMEOUT_MS,
+      config_presence_matcher_waits_for_director: CONFIG.PRESENCE_MATCHER_WAITS_FOR_DIRECTOR,
       viewport_w: window.innerWidth,
       viewport_h: window.innerHeight,
       screen_w: window.screen?.width ?? null,
@@ -975,6 +980,19 @@
       return roundSubmissionNow() !== null;
     }
 
+    // True on the Matcher's side while no Director message has reached it this round
+    // (CONFIG.PRESENCE_MATCHER_WAITS_FOR_DIRECTOR). The plugin keeps each sender's messages for the
+    // round in their own slot of the trial's shared data (Hawkins.chatMessageCount). Outside a
+    // trial, or once the session has closed, the read throws and this is false.
+    function matcherAwaitingDescription() {
+      if (!CONFIG.PRESENCE_MATCHER_WAITS_FOR_DIRECTOR || myRole !== "matcher") return false;
+      try {
+        return Hawkins.chatMessageCount(jsPsych.multiplayer.getAll({ scope: "trial" }), partnerId) === 0;
+      } catch {
+        return false;
+      }
+    }
+
     // The matcher's submitted choice for the current round (`timed_out: true` when the
     // selection_timeout made it), or null before feedback and outside a trial.
     function roundSubmissionNow() {
@@ -1036,8 +1054,9 @@
       round_timeout: CONFIG.ROUND_TIMEOUT_MS + CONFIG.ROUND_TIMEOUT_GRACE_MS,
       // A partner who leaves ends the round with multiplayer_outcome: "participant_left".
       end_on_participant_left: true,
-      // Paused once feedback starts (inFeedbackPhase), so it never covers the round's result; a
-      // pause neither counts as a miss nor resets the count. Every input type dismisses a warning
+      // Paused once feedback starts (inFeedbackPhase), so it never covers the round's result, and
+      // on the Matcher's side until the Director's first message (matcherAwaitingDescription). A
+      // pause neither counts as a miss nor resets the count; the idle clock restarts when it ends. Every input type dismisses a warning
       // (the extension's default), and the input still reaches the page.
       extensions: [{
         type: jsPsychExtensionPresenceCheck,
@@ -1047,7 +1066,7 @@
           max_consecutive_misses: CONFIG.PRESENCE_MAX_MISSES,
           count_across_trials: true,
           title_alert: CONFIG.PRESENCE_TITLE_ALERT,
-          paused: () => inFeedbackPhase(),
+          paused: () => inFeedbackPhase() || matcherAwaitingDescription(),
           on_expire: () => removeForInactivity(),
         },
       }],
