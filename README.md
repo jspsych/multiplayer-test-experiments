@@ -99,6 +99,16 @@ Prolific completion code in `CONFIG.COMPLETION_CODES` is empty or a placeholder 
 For a test build, run `npm run jzip -- --allow-placeholder-codes`; the page then labels each code as
 a test code, and the study's JATOS comments say it is a test build.
 
+Phones and tablets are stopped at page load (`CONFIG.BLOCK_PHONES_AND_TABLETS`,
+`Hawkins.blockedDevice`), before the instructions, pairing and any upload. The message asks them to
+open the study on a computer if one is available, or else to return it on Prolific; a later attempt
+on a computer goes through. Detection: a mobile user agent, an iPad reporting itself as a Mac (touch
+points on a "Mac"), or a device with no fine pointer at all. Touch support alone doesn't block, so
+touchscreen laptops pass. On JATOS one `device-check` row (`ended_reason: "blocked_device"`) is
+saved without ending the study result. Each blocked opening still counts toward the batch's **Max
+total workers**. To test locally, open the page with a phone emulated in the browser's developer
+tools.
+
 ### DataPipe setup for the Hawkins pilot
 
 `CONFIG.DATAPIPE_EXPERIMENT_ID` in `reference-game-hawkins.html` is configured for the Google
