@@ -297,7 +297,8 @@ test("the walkthrough has four role-specific steps", () => {
   assert.match(director[0][1], /yellow/);
   assert.match(director[2][1], /up to 1 minute per round/);
   assert.match(HawkinsOnboarding.steps({ role: "director", seconds: 180, practiceRounds: 2 })[2][1], /up to 3 minutes per round/);
-  assert.match(director[2][1], /green, whether or not it was right/);
+  assert.match(director[2][1], /Your target stays yellow.*outlined in blue/);
+  assert.doesNotMatch(director[2][1], /green/);
   assert.match(matcher[2][1], /blue/);
   assert.match(director[3][1], /2 practice rounds/);
   assert.doesNotMatch(HawkinsOnboarding.steps({ role: "matcher", seconds: 60, practiceRounds: 0 })[3][1], /practice/);
