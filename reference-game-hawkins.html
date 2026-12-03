@@ -439,6 +439,10 @@
 
     const CONFIG = {
       PILOT_LABEL: "hawkins-18-trial-paid-pilot",
+      // Stop phones and tablets at page load, before the instructions and pairing
+      // (Hawkins.blockedDevice). The message asks them to open the study on a computer if one is
+      // available, or else to return it on Prolific; a later attempt on a computer is allowed.
+      BLOCK_PHONES_AND_TABLETS: true,
       BLOCKS: 3,
       TARGETS_PER_BLOCK: 6, // random subset per dyad; all 12 shapes remain visible
       COMPREHENSION_CHECK: true,
@@ -1749,6 +1753,59 @@
 
     // ---- Start ----------------------------------------------------------------------------------
 
+    // The device check's verdict for this browser: "phone", "tablet" or null.
+    function deviceVerdict() {
+      const media = (query) => typeof window.matchMedia === "function" && window.matchMedia(query).matches;
+      return Hawkins.blockedDevice({
+        userAgent: navigator.userAgent,
+        maxTouchPoints: navigator.maxTouchPoints ?? 0,
+        coarsePointer: media("(pointer: coarse)"),
+        finePointer: media("(any-pointer: fine)"),
+      });
+    }
+
+    // Shown instead of the study on a phone or tablet. Nothing else has run: no instructions,
+    // pairing or DataPipe upload. On JATOS one row is saved (without ending the study result, so
+    // no end redirect can fire) to count how often this happens.
+    function blockDevice(device) {
+      document.title = "Please use a computer";
+      // The page has no mobile viewport tag (the study is laid out for computers), so a phone would
+      // show this message at desktop width, in tiny text. Add one for this screen only.
+      const viewport = document.createElement("meta");
+      viewport.name = "viewport";
+      viewport.content = "width=device-width, initial-scale=1";
+      document.head.appendChild(viewport);
+      document.body.innerHTML = `<div style="max-width:36em;margin:2em auto;padding:0 1em;font-family:system-ui,sans-serif;font-size:18px;line-height:1.5">
+        <h2>Please use a computer</h2>
+        <p>This study needs a computer (desktop or laptop), and you've opened it on a phone or tablet.</p>
+        <p>If you have a computer available, you can open the study there now. Otherwise, please
+           return the study on Prolific.</p>
+      </div>`;
+      const row = {
+        trial_type: "device-check",
+        experiment_file: "reference-game-hawkins.html",
+        study_variant: CONFIG.PILOT_LABEL,
+        deployment: onJatos ? "jatos" : "local",
+        ended_reason: "blocked_device",
+        blocked_device: device,
+        prolific_pid: prolific.pid,
+        study_id: prolific.study,
+        session_id: prolific.session,
+        viewport_w: window.innerWidth,
+        viewport_h: window.innerHeight,
+        screen_w: window.screen?.width ?? null,
+        screen_h: window.screen?.height ?? null,
+        max_touch_points: navigator.maxTouchPoints ?? null,
+        user_agent: navigator.userAgent,
+      };
+      if (onJatos) {
+        Promise.resolve()
+          .then(() => jatos.submitResultData(JSON.stringify([row])))
+          .catch((error) => console.error("Could not save the device check", error));
+      }
+      return row;
+    }
+
     async function start() {
       const params = studyLinkParams();
       prolific = {
@@ -1763,6 +1820,14 @@
         // Read here, not at page load: jatos.js sets it only once it has loaded.
         jatos_study_result_id: onJatos ? (jatos.studyResultId ?? null) : null,
       });
+
+      // Phones and tablets stop here, before the reload and repeat-attempt handling below, so nothing
+      // is recorded that would turn away a later attempt on a computer.
+      const device = CONFIG.BLOCK_PHONES_AND_TABLETS ? deviceVerdict() : null;
+      if (device) {
+        blockDevice(device);
+        return;
+      }
 
       // This tab already reached its end screen: show it again, with the same code, and save nothing.
       if (finalScreen) {
