@@ -38,7 +38,9 @@ partner" label, role-specific help, a stronger input border and focus outline, a
 Send button. The plugin's "You are the …" line is hidden; the prompt already names the role.
 
 The chat sits to the right of the shapes (`chat_position: "beside"`), in a fixed-height column whose
-message log scrolls, so a whole round fits a 1280×720 window without the page scrolling. The header
+message log scrolls, so a whole round fits a 1280×600 window without the page scrolling. The walkthrough and the
+comprehension check fit the same window: the walkthrough puts its step text and button in one row
+above the preview, and the check uses tighter spacing. The header
 panels are a single compact row for the same reason.
 
 ## Not ported
