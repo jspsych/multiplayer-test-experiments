@@ -98,6 +98,8 @@ test("each round carries the presence check with the CONFIG limits and the tab-t
   assert.equal(p.max_consecutive_misses, 1);
   assert.equal(p.count_across_trials, true);
   assert.equal(p.title_alert, "alert");
+  assert.equal(p.body, "Move your mouse or click the button to continue. If this message closes without a response, the study will end for you and your partner.");
+  assert.doesNotMatch(p.body, /paid|payment|reject/i);
   // Every input dismisses (the extension's default), so the page sets no dismiss_inputs.
   assert.equal("dismiss_inputs" in p, false);
   assert.equal(typeof p.on_expire, "function");
