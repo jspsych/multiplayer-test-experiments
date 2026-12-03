@@ -94,8 +94,8 @@
         background: #1971c2;
       }
 
-      /* ONE-SCREEN LAYOUT. The round, and the walkthrough's preview of it, fit a 1280×720 window
-         without scrolling: the chat sits beside the grid (`chat_position: "beside"`), and the header
+      /* ONE-SCREEN LAYOUT. The round, and the walkthrough's preview of it, fit a 1280×600 window
+         without scrolling (pilot windows were as short as 607px): the chat sits beside the grid (`chat_position: "beside"`), and the header
          panels are a single compact row. The plugin injects its own `is-beside` rules when the first
          round starts; these repeat the ones the preview needs before then and set the chat column's
          size, which the plugin leaves at 18em. */
@@ -257,26 +257,36 @@
       /* INTERFACE WALKTHROUGH (hawkins-onboarding.js): a static preview of the game screen, revealed
          one part at a time. The plugin's own styles are not on the page until the first round, so
          the preview's grid and chat are styled here. */
+      /* The step's text and its button share one row above the preview, so the walkthrough fits a
+         window about 600px tall (laptop screens with scaling, or a window that isn't maximised). */
       .hk-walk-copy {
-        max-width: 44em;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        max-width: 1000px;
         margin: 0 auto 8px;
         line-height: 1.4;
+        text-align: left;
+      }
+      .hk-walk-copy > div {
+        flex: 1;
       }
       .hk-walk-copy h2 {
-        margin: 0 0 4px;
-        font-size: 22px;
+        margin: 0 0 2px;
+        font-size: 20px;
       }
       .hk-walk-copy h2:focus {
         outline: none;
       }
       .hk-walk-copy p {
-        margin: 0 0 8px;
+        margin: 0;
       }
       .hk-walk-step {
         color: #58606b;
-        font-size: 15px;
+        font-weight: normal;
       }
       .hk-walk-copy button {
+        flex: none;
         padding: 8px 20px;
         font: inherit;
       }
@@ -859,11 +869,11 @@
             const startedAt = performance.now();
             comprehensionAttempt += 1;
             const display = jsPsych.getDisplayElement();
-            display.innerHTML = `<form id="comprehension-form" style="max-width:40em;margin:1em auto;text-align:left;line-height:1.4">
-              <h2>Check your understanding</h2>
-              <p>Please answer all three questions. If you miss one, we'll explain it and you can try again.</p>
-              ${comprehensionQuestions.map((q) => `<fieldset style="margin:0.6em 0"><legend>${q.title}</legend>
-                ${jsPsych.randomization.shuffle(q.choices).map((choice) => `<label style="display:block;padding:0.15em 0.3em">
+            display.innerHTML = `<form id="comprehension-form" style="max-width:40em;margin:0 auto;text-align:left;line-height:1.35">
+              <h2 style="margin:0.3em 0">Check your understanding</h2>
+              <p style="margin:0.3em 0">Please answer all three questions. If you miss one, we'll explain it and you can try again.</p>
+              ${comprehensionQuestions.map((q) => `<fieldset style="margin:0.4em 0;padding-top:0.1em;padding-bottom:0.3em"><legend>${q.title}</legend>
+                ${jsPsych.randomization.shuffle(q.choices).map((choice) => `<label style="display:block;padding:0.05em 0.3em">
                   <input type="radio" name="${q.name}" value="${q.choices.indexOf(choice)}" required> ${choice}</label>`).join("")}
               </fieldset>`).join("")}
               <button type="submit">Check answers</button></form>`;

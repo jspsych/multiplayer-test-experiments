@@ -51,9 +51,10 @@
       const last = step === copy.length - 1;
       display.innerHTML = `<div class="${P} is-beside hk-walkthrough">
         <section class="hk-walk-copy">
-          <p class="hk-walk-step">Step ${step + 1} of ${copy.length}</p>
-          <h2 tabindex="-1">${heading}</h2>
-          <p>${text}</p>
+          <div>
+            <h2 tabindex="-1"><span class="hk-walk-step">Step ${step + 1} of ${copy.length}:</span> ${heading}</h2>
+            <p>${text}</p>
+          </div>
           <button id="continue-walkthrough" type="button">${last ? "Continue" : "Show next part"}</button>
         </section>
         <div class="hk-walk-preview" aria-label="Preview of the game screen">
