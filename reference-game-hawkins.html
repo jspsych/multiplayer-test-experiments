@@ -84,11 +84,11 @@
         border-color: #2b8a3e;
         box-shadow: 0 0 0 2px rgba(43, 138, 62, 0.35);
       }
-      /* After a wrong pick, the Director's two outlined cells are labelled. HawkinsUI.result sets
-         `hk-result-wrong` on the game root (no `:has()`, which older browsers drop silently). The
-         label sits on the cell's top border, mostly over the cell padding and the grid gap, so it
-         does not cover the tangram. */
-      body[data-role="director"] .jspsych-multiplayer-reference-game.hk-result-wrong
+      /* After a wrong pick, the two outlined cells are labelled on both screens. HawkinsUI.result
+         sets `hk-result-wrong` on the game root (no `:has()`, which older browsers drop silently).
+         The label sits on the cell's top border, mostly over the cell padding and the grid gap, so
+         it does not cover the tangram. */
+      .jspsych-multiplayer-reference-game.hk-result-wrong
         :is(.jspsych-multiplayer-reference-game-cell.is-target, .jspsych-multiplayer-reference-game-cell.is-wrong)::after {
         position: absolute;
         top: 0;
@@ -98,7 +98,7 @@
         border-radius: 8px;
         background: #fff;
         color: #222;
-        font: bold 11px/14px system-ui, sans-serif;
+        font: bold 13px/16px system-ui, sans-serif;
         white-space: nowrap;
         pointer-events: none;
       }
@@ -110,6 +110,16 @@
       body[data-role="director"] .jspsych-multiplayer-reference-game.hk-result-wrong
         .jspsych-multiplayer-reference-game-cell.is-wrong::after {
         content: "Partner's choice";
+        border: 1px solid #1971c2;
+      }
+      body[data-role="matcher"] .jspsych-multiplayer-reference-game.hk-result-wrong
+        .jspsych-multiplayer-reference-game-cell.is-target::after {
+        content: "Correct shape";
+        border: 1px solid #2b8a3e;
+      }
+      body[data-role="matcher"] .jspsych-multiplayer-reference-game.hk-result-wrong
+        .jspsych-multiplayer-reference-game-cell.is-wrong::after {
+        content: "Your choice";
         border: 1px solid #1971c2;
       }
 
@@ -381,8 +391,9 @@
     //      "Correct!" / "Incorrect." / "Time's up!" message. The original director saw the
     //      matcher's pick in green whether or not it was right, with the running score as the only
     //      accuracy signal. Here the director's target keeps its yellow cue, a wrong pick is
-    //      outlined in blue, and after a wrong pick both cells are labelled ("Your target",
-    //      "Partner's choice").
+    //      outlined in blue, and after a wrong pick both cells are labelled on
+    //      both screens (Director: "Your target", "Partner's choice"; Matcher: "Correct shape",
+    //      "Your choice").
     //
     // Key DVs, logged per round: message_count / messages_sent (a words-per-reference proxy),
     // correct, rt.
@@ -675,8 +686,8 @@
          <li>If you're inactive for a while, a message will ask you to click a button to show
              you're still with us.</li>
          <li>After the choice, you both see "Correct!" or "Incorrect." The correct shape is outlined
-             in green on the Matcher's screen. If the Matcher picked a different one, their pick is
-             outlined in blue.</li>
+             in green on the Matcher's screen and stays yellow on the Director's. If the Matcher
+             picked a different one, their pick is outlined in blue on both screens.</li>
        </ul>
        <p>${CONFIG.PRACTICE_ROUNDS
          ? `After you're paired, we'll show you the game screen, and you'll play
