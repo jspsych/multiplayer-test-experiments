@@ -32,6 +32,7 @@ test("CONFIG holds the agreed limits", () => {
   assert.equal(CONFIG.PRESENCE_PROMPT_MS, 30000);
   assert.equal(CONFIG.PRESENCE_RESPONSE_MS, 30000);
   assert.equal(CONFIG.PRESENCE_MAX_MISSES, 1);
+  assert.equal(CONFIG.PRESENCE_MATCHER_WAITS_FOR_DIRECTOR, true);
   assert.equal(typeof CONFIG.PRESENCE_TITLE_ALERT, "string");
   assert.ok(CONFIG.PRESENCE_TITLE_ALERT.length > 0, "the tab-title alert is on");
   assert.ok("removed_inactive" in CONFIG.COMPLETION_CODES);
@@ -44,7 +45,7 @@ const gameSource = html.slice(
   html.indexOf("    // Practice: the same round as the main game"),
 );
 
-function sandbox() {
+function sandbox({ role = "director", waits = true } = {}) {
   const calls = { disconnect: 0, abort: 0, saves: 0 };
   let group = {};
   const context = vm.createContext({
@@ -52,8 +53,9 @@ function sandbox() {
       ROUND_TIMEOUT_MS: 180000, ROUND_TIMEOUT_GRACE_MS: 5000, TIMER_WARNING_SECONDS: 10,
       PRESENCE_PROMPT_MS: 30000, PRESENCE_RESPONSE_MS: 30000, PRESENCE_MAX_MISSES: 1,
       PRESENCE_TITLE_ALERT: "alert", JATOS_SAVE_PER_ROUND: true,
+      PRESENCE_MATCHER_WAITS_FOR_DIRECTOR: waits,
     },
-    SHAPES: [], myRole: "director", participantId: "me", partnerId: "them",
+    SHAPES: [], myRole: role, participantId: "me", partnerId: "them",
     Hawkins,
     console: { error() {} },
     clearInterval: () => {},
@@ -108,6 +110,31 @@ test("the check pauses exactly while the round shows feedback", () => {
   assert.equal(s.params().paused(), false);
   s.setGroup({ them: { submission: { assignment: { 1: "C" } } } });
   assert.equal(s.params().paused(), true);
+});
+
+test("the Matcher's check is paused until the Director's first message of the round", () => {
+  const s = sandbox({ role: "matcher" });
+  assert.equal(s.params().paused(), true, "no Director message yet");
+  s.setGroup({ them: { chat: [] }, me: { chat: [{ senderId: "me", text: "which one?" }] } });
+  assert.equal(s.params().paused(), true, "the Matcher's own message does not end the wait");
+  s.setGroup({ them: { chat: [{ senderId: "them", text: "the bird" }] } });
+  assert.equal(s.params().paused(), false, "the Director's message starts the idle clock");
+  s.setGroup({ them: { chat: [{ senderId: "them", text: "the bird" }] }, me: { submission: { assignment: { 1: "C" } } } });
+  assert.equal(s.params().paused(), true, "feedback still pauses");
+});
+
+test("the Director's check is not paused before the first message", () => {
+  const s = sandbox({ role: "director" });
+  assert.equal(s.params().paused(), false);
+});
+
+test("with the setting off, the Matcher's check runs from the start of the round", () => {
+  const s = sandbox({ role: "matcher", waits: false });
+  assert.equal(s.params().paused(), false);
+});
+
+test("the setting is saved with every row", () => {
+  assert.match(html, /config_presence_matcher_waits_for_director: CONFIG\.PRESENCE_MATCHER_WAITS_FOR_DIRECTOR,/);
 });
 
 test("expiry removes this participant once and leaves the session", async () => {
