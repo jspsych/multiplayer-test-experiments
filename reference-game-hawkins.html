@@ -557,11 +557,15 @@
     const JatosSink = onJatos
       ? Hawkins.createJatosSink(jatos, () => jsPsych.data.get().json())
       : null;
-    let admittedToPairing = false;
     let duplicateAttempt = null;
 
+    // Saving starts at page load (preloadTrial), and onboarding saves after each screen, so a
+    // participant who leaves before pairing still leaves a record of how far they got. A reloaded
+    // tab (`resumed`) skips onboarding and first saves at connectTrial, as before. A repeat attempt
+    // turned away at the claim saves once more, marked `ended_reason: "duplicate_attempt"`
+    // (connectTrial), and nothing after that.
     function saveProgress() {
-      if (admittedToPairing) JatosSink?.submit();
+      if (!duplicateAttempt) JatosSink?.submit();
     }
 
     // ---- Prolific -------------------------------------------------------------------------------
@@ -708,6 +712,11 @@
       type: jsPsychPreload,
       images: SHAPES.map((s) => s.src),
       message: "<p>Loading…</p>",
+      // The first save: records that this participant (prolific_pid) started, and when. A reloaded
+      // tab keeps its earlier save until connectTrial, as before (see saveProgress).
+      on_finish: () => {
+        if (!resumed) saveProgress();
+      },
     };
 
     // One Continue button; same pattern as the waiting room (no extra jsPsych plugin).
@@ -770,6 +779,7 @@
           will wait to be paired with a partner.</p>`,
       { instruction_screen: "general" },
     );
+    generalInstructions.on_finish = () => saveProgress();
 
     // Use the existing call-function plugin so this check adds no browser dependencies.
     // Keep the pass flag explicitly: feedback also creates a row, so last(1) is not the answer row.
@@ -1604,11 +1614,14 @@
         jsPsych.getDisplayElement().innerHTML = "<p>Connecting…</p>";
         const claim = await claimProlificAttempt();
         if (claim.status === "finished" || claim.status === "in_progress") {
+          // Mark this attempt's saved rows, so its onboarding rows are not counted as a dropout
+          // before pairing, then save them one last time.
+          jsPsych.data.addProperties({ ended_reason: "duplicate_attempt", duplicate_claim_status: claim.status });
+          JatosSink?.submit();
           duplicateAttempt = claim;
           jsPsych.abortExperiment();
           return;
         }
-        admittedToPairing = true;
         startLeaveWarning();
         if (datapipeEnabled) {
           // DataPipe 0.2.0 skips hook installation when initialized with enabled: false.
