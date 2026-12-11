@@ -155,6 +155,12 @@ participant, and dyad IDs remain in the saved rows. JATOS result data is saved s
 - **Submitting twice.** The submit button acts once, and JATOS saves replace the result data rather
   than adding to it.
 
+Before the terminal screen, everyone who was paired (every exit except `no_match`) sees an optional
+comment box ("Did anything go wrong or seem confusing during the study? Any other comments are
+welcome too."), saved as `end_comment` (null when blank; `CONFIG.END_COMMENT` turns it off). The
+exit is settled and saved before the box appears, so closing the tab there still leaves the
+outcome, and a reload there shows the end screen with that exit's code.
+
 The terminal screen never waits for the upload. It shows the exit message and the Prolific controls
 at once; its status line reports the save, or after 3 seconds (`SAVE_STATUS_BUDGET_MS`) says the
 upload is still running and the participant can submit.
