@@ -17,8 +17,8 @@
     const director = role === "director";
     return [
       ["The shapes", (director
-        ? "This is a preview. The chat and shape selection are disabled here. As the Director, describe the shape outlined in yellow; only you can see the outline. Your partner has the same shapes, in different positions."
-        : "This is a preview. The chat and shape selection are disabled here. As the Matcher, click the shape the Director describes. Your screen has no yellow outline, and your shapes are in different positions from the Director's.")],
+        ? "The chat and shape selection are disabled here. As the Director, describe the shape outlined in yellow; only you can see the outline. Your partner has the same shapes, in different positions."
+        : "The chat and shape selection are disabled here. As the Matcher, click the shape the Director describes. Your screen has no yellow outline, and your shapes are in different positions from the Director's.")],
       ["Messaging your partner", director
         ? "Type here and press Enter or Send. Send at least one message each round; your partner can't choose until you do."
         : "Ask questions here at any time. You can choose a shape once the Director has sent a message that round."],
@@ -53,12 +53,13 @@
       display.innerHTML = `<div class="${P} is-beside hk-walkthrough">
         <section class="hk-walk-copy">
           <div>
-            <h2 id="hk-preview-heading" tabindex="-1">Game screen preview <span class="hk-walk-step">? Step ${step + 1} of ${copy.length}:</span> ${heading}</h2>
+            <h2 tabindex="-1"><span class="hk-walk-step">Step ${step + 1} of ${copy.length} \u00b7</span> ${heading}</h2>
             <p>${text}</p>
           </div>
           <button id="continue-walkthrough" type="button">${buttonLabel}</button>
         </section>
-        <section class="hk-walk-preview" aria-labelledby="hk-preview-heading">
+        <section class="hk-walk-preview" aria-labelledby="hk-preview-tag">
+          <div id="hk-preview-tag" class="hk-preview-tag">Preview: not a live round</div>
           ${global.HawkinsUI.header({
             round: 1,
             total: practiceRounds || mainRounds,
