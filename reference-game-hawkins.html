@@ -408,12 +408,12 @@
       // and the round ends with "connection_lost". The core's default is to retry forever, which
       // leaves a JATOS participant whose channel the server closed stuck on "reconnecting".
       RECONNECT_GIVE_UP_MS: 60000,
-      // Google Drive-backed DataPipe study created primarily for testing. It may also be used
-      // for the main study; collaborators can create their own study and replace this ID.
-      // Empty disables DataPipe; JATOS result data is still saved independently.
-      // DataPipe runs only when the page is served by JATOS. A local run uploads nothing unless its
-      // URL opts in with `?datapipe=1`, so dev and test runs stay out of the study's Drive folder.
-      DATAPIPE_EXPERIMENT_ID: "wE2Zlitn0uhu",
+      // Empty disables DataPipe: JATOS result data is the only copy (saved per round and at the end).
+      // Off while dropping DataPipe is considered (pending review). To turn it back on, set this to
+      // the Google Drive-backed test study "wE2Zlitn0uhu", or your own study's ID.
+      // When on, DataPipe runs only when the page is served by JATOS. A local run uploads nothing
+      // unless its URL opts in with `?datapipe=1`, so dev and test runs stay out of the Drive folder.
+      DATAPIPE_EXPERIMENT_ID: "",
       JATOS_SAVE_PER_ROUND: true,
       // How long the terminal screen says "Saving…" before telling the participant they can submit
       // while the upload finishes in the background. The exit message and submit controls appear
@@ -493,7 +493,7 @@
         .filter(([, v]) => !Hawkins.isRealCode(v))
         .map(([k]) => k);
       if (unset.length) console.warn(`Unset Prolific completion code(s): ${unset.join(", ")}`);
-      if (!CONFIG.DATAPIPE_EXPERIMENT_ID) console.warn("DataPipe experiment ID is unset.");
+      if (!CONFIG.DATAPIPE_EXPERIMENT_ID) console.info("DataPipe is off (no experiment ID); saving to JATOS only.");
       else if (!datapipeEnabled) console.info("DataPipe is off for this local run; add ?datapipe=1 to test it.");
     })();
 

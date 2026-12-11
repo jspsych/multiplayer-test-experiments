@@ -101,7 +101,12 @@ a test code, and the study's JATOS comments say it is a test build.
 
 ### DataPipe setup for the Hawkins pilot
 
-`CONFIG.DATAPIPE_EXPERIMENT_ID` in `reference-game-hawkins.html` is configured for the Google
+**DataPipe is currently off:** `CONFIG.DATAPIPE_EXPERIMENT_ID` is an empty string while dropping
+DataPipe is considered (pending review), so JATOS result data is the only copy. To turn it back on,
+set the ID to the Google Drive-backed test experiment `wE2Zlitn0uhu` (or your own); the setup below
+then applies again.
+
+When on, `CONFIG.DATAPIPE_EXPERIMENT_ID` names the Google
 Drive-backed DataPipe experiment `wE2Zlitn0uhu`. This folder was created primarily for testing;
 it may also be used for the main study, pending review. Collaborators are welcome to create their
 own [DataPipe experiment](https://pipe.jspsych.org/getting-started) with Google Drive as its storage
