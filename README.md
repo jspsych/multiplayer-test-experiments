@@ -115,10 +115,14 @@ DataPipe is on only when JATOS serves the page. A local run uploads nothing unle
 with `?datapipe=1` (e.g. `reference-game-hawkins.html?mp_session=…&datapipe=1`); use that only for a
 deliberate test upload, since it writes into the study's Drive folder. Set the ID to an empty string
 to disable DataPipe everywhere. Turn on **Accept new data** in the DataPipe dashboard and verify a
-completed test run in the linked Drive folder before a paid run. Staging and JATOS progress saves
-begin after onboarding and the repeat-attempt check, when a participant is ready to pair. An
-accepted run's first JATOS save and final DataPipe upload include onboarding rows. Leaving during
-onboarding produces no saved rows, which keeps rejected duplicate attempts from uploading data.
+completed test run in the linked Drive folder before a paid run. JATOS progress saves begin at
+page load and follow each onboarding screen, so a participant who leaves before pairing still
+leaves a record of how far they got (their `prolific_pid` and last onboarding row). A repeat
+attempt turned away at the claim saves its rows once more, marked
+`ended_reason: "duplicate_attempt"`, so they are not counted as a dropout; it saves nothing after
+that. A tab reloaded mid-session skips onboarding and first saves when it reconnects. DataPipe
+staging begins after onboarding and the repeat-attempt check; its final upload includes the
+onboarding rows.
 The extension submits one JSON file when the jsPsych timeline ends. If the tab reloads after
 staging starts, including while the connection is pending, the new page skips DataPipe and the
 original page may produce a `.partial.json` file. This relies on tab storage. DataPipe stages

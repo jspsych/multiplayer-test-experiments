@@ -198,7 +198,7 @@ function runStart({
     PIPE_STARTED_KEY: "hawkins-pipe-started",
     stagedBeforeConnection: storage.getItem("hawkins-pipe-started") === "1",
     duplicateAttempt: null,
-    admittedToPairing: false,
+    JatosSink: { submit: () => events.push("save") },
     datapipeEnabled: true,
     onJatos: true,
     pipeParams: {},
@@ -215,7 +215,7 @@ function runStart({
     jsPsychCallFunction: {},
     showSavedEndScreen: (...args) => shown.push(args),
     jsPsych: {
-      data: { addProperties: () => {} },
+      data: { addProperties: (props) => { if (props.ended_reason) events.push(`mark:${props.ended_reason}:${props.duplicate_claim_status}`); } },
       extensions: { pipe: { initialize: async () => events.push("pipe") } },
       getDisplayElement: () => ({}),
       abortExperiment: () => events.push("abort"),
@@ -255,12 +255,13 @@ test("a tab that already reached its end screen shows it again and never runs th
 
 test("a repeat attempt sees the finished code or the already-open screen and never runs the game", async () => {
   const finished = await runStart({ claim: { status: "finished", exit: "complete", codeKey: "complete" } });
-  assert.deepEqual(finished.events, ["onboarding", "claim", "abort"]);
+  // Its rows are marked and saved once, so they don't count as a dropout before pairing.
+  assert.deepEqual(finished.events, ["onboarding", "claim", "mark:duplicate_attempt:finished", "save", "abort"]);
   assert.equal(finished.shown[0][0], "<h2>already finished</h2>");
   assert.equal(finished.shown[0][1], "complete");
 
   const open = await runStart({ claim: { status: "in_progress" } });
-  assert.deepEqual(open.events, ["onboarding", "claim", "abort"]);
+  assert.deepEqual(open.events, ["onboarding", "claim", "mark:duplicate_attempt:in_progress", "save", "abort"]);
   assert.deepEqual(open.shown[0].slice(0, 3), ["<h2>already open</h2>", "reloaded", false]);
 
   // A claim naming a code key the page does not have is treated as already open, not rendered.
@@ -276,7 +277,7 @@ test("a first attempt, or one the server could not check, runs the game", async 
   }
 });
 
-test("leaving during onboarding does not claim the ID or start saving", async () => {
+test("leaving during onboarding does not claim the ID", async () => {
   assert.deepEqual((await runStart({ finishOnboarding: false })).events, ["onboarding"]);
 });
 
@@ -340,4 +341,28 @@ test("a restored end screen ends the JATOS study result without sending data aga
   const { context, calls } = prolificContext();
   context.submitToProlific("complete", true, { withData: false, message: "End screen shown again after a reload" });
   assert.deepEqual(calls, [["https://app.prolific.com/submissions/complete?cc=C1", true, "End screen shown again after a reload"]]);
+});
+
+test("saving starts at page load and follows each onboarding screen, before pairing", () => {
+  const submits = [];
+  const context = vm.createContext({
+    Hawkins: { createJatosSink: () => ({ submit: () => submits.push("submit") }) },
+    onJatos: true,
+    jatos: {},
+    jsPsych: {},
+  });
+  vm.runInContext(between("    const JatosSink = onJatos", "    // ---- Prolific"), context);
+  // No claim or pairing yet: a participant who leaves here still leaves a record.
+  vm.runInContext("saveProgress()", context);
+  assert.equal(submits.length, 1);
+  // A repeat attempt that was turned away saves nothing more.
+  vm.runInContext("duplicateAttempt = { status: 'in_progress' }; saveProgress()", context);
+  assert.equal(submits.length, 1);
+
+  const preload = between("    const preloadTrial = {", "    // One Continue button");
+  assert.match(preload, /on_finish: \(\) => \{\s+if \(!resumed\) saveProgress\(\);/,
+    "the first save is at page load, except for a reloaded tab");
+  assert.match(page, /generalInstructions\.on_finish = \(\) => saveProgress\(\);/);
+  assert.match(page, /on_finish: \(\) => saveProgress\(`comprehension-\$\{comprehensionAttempt\}`\)/);
+  assert.doesNotMatch(page, /admittedToPairing/);
 });
