@@ -49,15 +49,17 @@
     function render() {
       const [heading, text] = copy[step];
       const last = step === copy.length - 1;
+      const buttonLabel = last ? (practiceRounds ? "Continue to practice" : "Continue to game") : "Show next part";
       display.innerHTML = `<div class="${P} is-beside hk-walkthrough">
         <section class="hk-walk-copy">
           <div>
             <h2 tabindex="-1"><span class="hk-walk-step">Step ${step + 1} of ${copy.length}:</span> ${heading}</h2>
             <p>${text}</p>
           </div>
-          <button id="continue-walkthrough" type="button">${last ? "Continue" : "Show next part"}</button>
+          <button id="continue-walkthrough" type="button">${buttonLabel}</button>
         </section>
-        <div class="hk-walk-preview" aria-label="Preview of the game screen">
+        <section class="hk-walk-preview" aria-labelledby="hk-preview-heading">
+          <h3 id="hk-preview-heading" style="margin: 0; font-size: 1rem">Game screen preview</h3>
           ${global.HawkinsUI.header({
             round: 1,
             total: practiceRounds || mainRounds,
@@ -76,7 +78,7 @@
               <form><input class="${P}-chat-input" disabled aria-disabled="true"><button class="${P}-chat-send" type="button" disabled>Send</button></form>
             </div>
           </div>
-        </div>
+        </section>
       </div>`;
       global.HawkinsUI.chat(display, role);
       const hint = display.querySelector("#hk-time-hint");
