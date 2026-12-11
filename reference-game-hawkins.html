@@ -293,12 +293,20 @@
          the preview's grid and chat are styled here. */
       /* The step's text and its button share one row above the preview, so the walkthrough fits a
          window about 600px tall (laptop screens with scaling, or a window that isn't maximised). */
+      /* The walkthrough is as wide as the framed preview, and the step's text lines up with the
+         content inside the frame. */
+      .hk-walkthrough {
+        /* The frame's 1180px content, 2 × 10px padding and 2 × 2px border. */
+        width: 1204px;
+        max-width: 100%;
+        margin: 0 auto;
+      }
       .hk-walk-copy {
         display: flex;
         align-items: center;
         gap: 20px;
-        max-width: 1000px;
-        margin: 0 auto 8px;
+        margin: 0 0 14px;
+        padding: 0 12px;
         line-height: 1.4;
         text-align: left;
       }
@@ -323,6 +331,35 @@
         flex: none;
         padding: 8px 20px;
         font: inherit;
+      }
+      /* The mock game screen sits in a dashed frame with a "Preview" tag on its top edge, so it
+         does not look like a live round. */
+      .hk-walk-preview {
+        position: relative;
+        /* The round's width: the grid (6 × 130px + gaps), the 20px gap and the 340px chat. */
+        width: 1180px;
+        padding: 6px 10px 8px;
+        border: 2px dashed #9aa3ad;
+        border-radius: 10px;
+        background: #fafbfc;
+      }
+      /* The round's result line ("Correct!") is never filled in the preview; dropping its space
+         keeps three-line step text within a 600px-tall window. */
+      .hk-walk-preview .hk-round-note {
+        display: none;
+      }
+      .hk-preview-tag {
+        position: absolute;
+        top: -0.75em;
+        left: 12px;
+        padding: 0 8px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.5;
+        color: #3d4550;
+        background: #fff;
+        border: 1px solid #9aa3ad;
+        border-radius: 999px;
       }
       .hk-preview-grid {
         display: grid;
