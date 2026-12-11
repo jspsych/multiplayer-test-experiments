@@ -118,6 +118,7 @@ function setup({ pipe = new Promise(() => {}), jatos = null, exit = "connection_
       BLOCKS: 3,
       NO_MATCH_PAYMENT_USD: 1.25,
       SAVE_STATUS_BUDGET_MS: 3000,
+      END_COMMENT: true,
       PROLIFIC_SUBMIT_URL: "https://app.prolific.com/submissions/complete",
       COMPLETION_CODES: { complete: "C1", partner_dropped: "C2", no_match: "C3", reloaded: "C5" },
     },
@@ -149,6 +150,9 @@ function setup({ pipe = new Promise(() => {}), jatos = null, exit = "connection_
   const flush = () => new Promise((resolve) => setImmediate(resolve));
   return {
     run: () => vm.runInContext("terminalScreen.func()", context),
+    showsComment: () => vm.runInContext("endComment.conditional_function()", context),
+    commentFinish: (data) => vm.runInContext("endComment.timeline[0].on_finish", context)(data),
+    outcomes: () => rows.filter((r) => r.ended_reason),
     screen: () => dom.attached[0],
     displayHidden: () => dom.display.style.display === "none",
     status: () => dom.document.getElementById("save-status")?.textContent,
@@ -255,4 +259,42 @@ test("the terminal screen keeps its code immediately and records a confirmed sav
   assert.doesNotMatch(saved.html, /prolific-submit/, "the submit controls are rebuilt, not stored");
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(globalThis.Hawkins.loadFinalScreen({ getItem: (k) => s.tab.get(k) ?? null }).saveStatus, "saved");
+});
+
+test("the comment box is offered to everyone who was paired, never to a no-match exit", () => {
+  for (const exit of ["complete", "connection_lost", "reloaded"]) {
+    assert.equal(setup({ exit }).showsComment(), true, exit);
+  }
+  assert.equal(setup({ exit: "connect_error" }).showsComment(), false);
+});
+
+test("the exit is settled before the comment box, so a reload there keeps this exit's code", () => {
+  const s = setup({ exit: "complete" });
+  s.showsComment();
+  // Settled: outcome recorded, end screen kept in the tab, session left.
+  assert.equal(s.outcome().ended_reason, "complete");
+  assert.equal(globalThis.Hawkins.loadFinalScreen({ getItem: (k) => s.tab.get(k) ?? null }).codeKey, "complete");
+  assert.ok(s.disconnected());
+  // The terminal screen then uses the same settled exit, recording the outcome only once.
+  assert.equal(s.run(), "complete");
+  assert.equal(s.outcomes().length, 1);
+  assert.match(s.screen().innerHTML, /Game complete!/);
+});
+
+test("the comment is saved as a top-level end_comment column", () => {
+  const s = setup({ exit: "complete" });
+  const data = { trial_type: "call-function", value: { end_comment: "The chat lagged.", rt: 1200 } };
+  s.commentFinish(data);
+  assert.deepEqual(data, { trial_type: "call-function", end_comment: "The chat lagged.", rt: 1200 });
+});
+
+test("the comment box uses the agreed wording", () => {
+  const source = between("    const endComment =", "    // The last trial");
+  for (const phrase of [
+    "Before you finish",
+    "Did anything go wrong or seem confusing during the study?",
+    "Any other comments are welcome too.",
+    "This is optional; you can leave it blank.",
+    "Your partner won't see your answer.",
+  ]) assert.ok(source.replace(/\s+/g, " ").includes(phrase), phrase);
 });

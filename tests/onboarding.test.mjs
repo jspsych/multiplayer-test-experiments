@@ -304,7 +304,7 @@ test("the walkthrough has seven role-specific steps", () => {
 test("the page runs the walkthrough, practice and second barrier in order, and the archive ships the script", () => {
   assert.match(
     page,
-    /roleRecap,\s+interfaceWalkthrough,\s+readyBarrier,\s+practiceLoop,\s+mainTransition,\s+mainReadyBarrier,\s+gameLoop,\s+terminalScreen,/,
+    /roleRecap,\s+interfaceWalkthrough,\s+readyBarrier,\s+practiceLoop,\s+mainTransition,\s+mainReadyBarrier,\s+gameLoop,\s+endComment,\s+terminalScreen,/,
   );
   assert.match(page, /<script src="hawkins-onboarding.js"><\/script>/);
   const jzip = fs.readFileSync(new URL("../scripts/make-jzip.mjs", import.meta.url), "utf8");

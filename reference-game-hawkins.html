@@ -400,6 +400,11 @@
       // while the upload finishes in the background. The exit message and submit controls appear
       // at once either way; this bounds only the status line.
       SAVE_STATUS_BUDGET_MS: 3000,
+      // An optional comment box before the end screen, for everyone who was paired (every exit
+      // except no_match): the main game finished, or ended early. Its text is saved as
+      // `end_comment` (null when left blank).
+      END_COMMENT: true,
+      END_COMMENT_MAX_CHARS: 2000,
     };
 
     const onJatos = typeof jatos !== "undefined" && typeof jatos.onLoad === "function";
@@ -1498,21 +1503,73 @@
       <p>If you closed it, the game has ended for you and can't be rejoined.
          <strong>You will still be paid for the time you spent.</strong></p>`;
 
-    // The last trial: it records the outcome, so the extension's final save (which starts when the
-    // timeline ends) includes it, and puts up the terminal screen.
+    // Settles how the session ended, once: records the outcome, keeps the end screen in the tab,
+    // marks the Prolific attempt finished, and leaves the group. It runs before the comment box
+    // (endComment), so a reload there shows the end screen with this exit's code rather than the
+    // reload exit, and the outcome is saved even if the participant closes the tab on the box.
+    let ending = null;
+    function settleEnding() {
+      if (ending) return ending;
+      const { exit, codeKey } = Hawkins.exitFor({ reloaded, noMatchReason, interruption });
+      recordOutcome(exit);
+      const messageHtml = exitMessage(exit);
+      // From here on, a reload shows this same screen and code again and saves nothing more.
+      if (tabStorage) Hawkins.saveFinalScreen(tabStorage, { exit, codeKey, html: messageHtml });
+      finishProlificAttempt(exit, codeKey);
+      // Leave the group, so a partner still waiting sees this participant as gone. There is no
+      // session to leave when connect() failed.
+      if (jsPsych.multiplayer.status) jsPsych.multiplayer.disconnect();
+      ending = { exit, codeKey, messageHtml };
+      return ending;
+    }
+
+    // An optional comment box for everyone who was paired, whether the game finished or ended
+    // early (CONFIG.END_COMMENT). The exit is settled and saved first (settleEnding).
+    const endComment = {
+      timeline: [{
+        type: jsPsychCallFunction,
+        async: true,
+        func: (done) => {
+          const startedAt = performance.now();
+          jsPsych.getDisplayElement().innerHTML = `
+            <form id="end-comment-form" style="max-width: 40em; margin: 2em auto; text-align: left; line-height: 1.45;">
+              <h2 style="text-align: center;">Before you finish</h2>
+              <p><label for="end-comment">Did anything go wrong or seem confusing during the study?
+                 Any other comments are welcome too.</label></p>
+              <textarea id="end-comment" rows="6" maxlength="${CONFIG.END_COMMENT_MAX_CHARS}"
+                style="width: 100%; box-sizing: border-box; font: inherit;"></textarea>
+              <p style="font-size: 0.9em; color: #555;">This is optional; you can leave it blank.
+                 Your partner won't see your answer.</p>
+              <p style="text-align: center;"><button type="submit">Continue</button></p>
+            </form>`;
+          const box = document.getElementById("end-comment");
+          box.focus();
+          document.getElementById("end-comment-form").addEventListener("submit", (event) => {
+            event.preventDefault();
+            const text = box.value.trim();
+            done({ end_comment: text || null, rt: performance.now() - startedAt });
+          }, { once: true });
+        },
+        // Top-level columns rather than call-function's `value` object, for flat exports.
+        on_finish: (data) => {
+          Object.assign(data, data.value);
+          delete data.value;
+        },
+      }],
+      conditional_function: () => {
+        const { exit } = settleEnding();
+        saveProgress();
+        return CONFIG.END_COMMENT && exit !== "no_match";
+      },
+    };
+
+    // The last trial: puts up the terminal screen. The outcome is recorded already (settleEnding),
+    // so the extension's final save (which starts when the timeline ends) includes it.
     const terminalScreen = {
       type: jsPsychCallFunction,
       func: () => {
-        const { exit, codeKey } = Hawkins.exitFor({ reloaded, noMatchReason, interruption });
-        recordOutcome(exit);
+        const { exit, codeKey, messageHtml } = settleEnding();
         stopLeaveWarning();
-        const messageHtml = exitMessage(exit);
-        // From here on, a reload shows this same screen and code again and saves nothing more.
-        if (tabStorage) Hawkins.saveFinalScreen(tabStorage, { exit, codeKey, html: messageHtml });
-        finishProlificAttempt(exit, codeKey);
-        // Leave the group, so a partner still waiting sees this participant as gone. There is no
-        // session to leave when connect() failed.
-        if (jsPsych.multiplayer.status) jsPsych.multiplayer.disconnect();
         showTerminalScreen(exit, codeKey, messageHtml);
         return exit;
       },
@@ -1676,6 +1733,7 @@
         mainTransition,
         mainReadyBarrier,
         gameLoop,
+        endComment,
         terminalScreen,
       ]);
       if (duplicateAttempt?.status === "finished" &&
