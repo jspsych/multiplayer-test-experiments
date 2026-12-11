@@ -53,13 +53,12 @@
       display.innerHTML = `<div class="${P} is-beside hk-walkthrough">
         <section class="hk-walk-copy">
           <div>
-            <h2 tabindex="-1"><span class="hk-walk-step">Step ${step + 1} of ${copy.length}:</span> ${heading}</h2>
+            <h2 id="hk-preview-heading" tabindex="-1">Game screen preview <span class="hk-walk-step">? Step ${step + 1} of ${copy.length}:</span> ${heading}</h2>
             <p>${text}</p>
           </div>
           <button id="continue-walkthrough" type="button">${buttonLabel}</button>
         </section>
         <section class="hk-walk-preview" aria-labelledby="hk-preview-heading">
-          <h3 id="hk-preview-heading" style="margin: 0; font-size: 1rem">Game screen preview</h3>
           ${global.HawkinsUI.header({
             round: 1,
             total: practiceRounds || mainRounds,
